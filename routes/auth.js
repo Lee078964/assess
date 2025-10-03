@@ -1,6 +1,7 @@
+// routes/auth.js
 import express from 'express';
 import crypto from 'crypto';
-import { myConfig } from '../config.js';
+import { myConfig } from '../config/runtimeConfig.js';
 import {
   CognitoIdentityProviderClient,
   SignUpCommand,
@@ -9,7 +10,6 @@ import {
 } from '@aws-sdk/client-cognito-identity-provider';
 
 const authRouter = express.Router();
-
 const onHillAuthClient = new CognitoIdentityProviderClient({ region: myConfig.region });
 
 function forTheUpdateSecretHash(usernameOrEmail) {
@@ -27,7 +27,7 @@ authRouter.post('/signup', async (req, res, next) => {
       return res.status(400).json({ error: 'username, password, email required' });
     }
 
-    const theUpdate = new SignUpCommand({
+    const theUnitUpd = new SignUpCommand({
       ClientId: myConfig.clientId,
       SecretHash: forTheUpdateSecretHash(username),
       Username: username,
@@ -35,7 +35,7 @@ authRouter.post('/signup', async (req, res, next) => {
       UserAttributes: [{ Name: 'email', Value: email }]
     });
 
-    const out = await onHillAuthClient.send(theUpdate);
+    const out = await onHillAuthClient.send(theUnitUpd);
     res.json({
       userConfirmed: out.UserConfirmed ?? false,
       codeDelivery: out.CodeDeliveryDetails
@@ -51,27 +51,27 @@ authRouter.post('/confirm', async (req, res, next) => {
     const { username, code } = req.body || {};
     if (!username || !code) return res.status(400).json({ error: 'username and code required' });
 
-    const onHill = new ConfirmSignUpCommand({
+    const theUnitUpd = new ConfirmSignUpCommand({
       ClientId: myConfig.clientId,
       SecretHash: forTheUpdateSecretHash(username),
       Username: username,
       ConfirmationCode: code
     });
 
-    await onHillAuthClient.send(onHill);
+    await onHillAuthClient.send(theUnitUpd);
     res.json({ success: true });
   } catch (err) {
     next(err);
   }
 });
 
-// POST /auth/login  { username, password }  - IdToken, AccessToken, RefreshToken
+// POST /auth/login  { username, password }
 authRouter.post('/login', async (req, res, next) => {
   try {
     const { username, password } = req.body || {};
     if (!username || !password) return res.status(400).json({ error: 'username and password required' });
 
-    const forTheUpdate = new InitiateAuthCommand({
+    const allAtOnce = new InitiateAuthCommand({
       ClientId: myConfig.clientId,
       AuthFlow: 'USER_PASSWORD_AUTH',
       AuthParameters: {
@@ -81,7 +81,7 @@ authRouter.post('/login', async (req, res, next) => {
       }
     });
 
-    const out = await onHillAuthClient.send(forTheUpdate);
+    const out = await onHillAuthClient.send(allAtOnce);
     const theId = out.AuthenticationResult?.IdToken;
     if (!theId) return res.status(401).json({ error: 'Login failed' });
 

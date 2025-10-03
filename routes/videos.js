@@ -1,10 +1,10 @@
+// routes/videos.js
 import express from 'express';
 import { v4 as uuidv4 } from 'uuid';
 import { checkAuth } from '../middleware/auth.js';
-import { myConfig } from '../config.js';
+import { myConfig } from '../config/runtimeConfig.js';
 
-import { S3Client, DeleteObjectCommand } from '@aws-sdk/client-s3';
-import { PutObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3';
+import { S3Client, DeleteObjectCommand, PutObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
@@ -44,7 +44,7 @@ videoRouter.post('/', checkAuth, async (req, res, next) => {
       }
     }));
 
-    // presign PUT
+    // PUT
     const toPut = new PutObjectCommand({
       Bucket: myConfig.s3Bucket,
       Key: s3Key,
@@ -52,7 +52,7 @@ videoRouter.post('/', checkAuth, async (req, res, next) => {
     });
     const putUrl = await getSignedUrl(onHillS3, toPut, { expiresIn: 3600 });
 
-    // presign GET
+    // GET
     const toGet = new GetObjectCommand({
       Bucket: myConfig.s3Bucket,
       Key: s3Key
@@ -80,7 +80,7 @@ videoRouter.get('/', checkAuth, async (req, res, next) => {
   }
 });
 
-// GET /videos/:id/url  - presigned GET
+// GET /videos/:id/url  - GET
 videoRouter.get('/:id/url', checkAuth, async (req, res, next) => {
   try {
     const myId = req.params.id;
@@ -102,8 +102,8 @@ videoRouter.get('/:id/url', checkAuth, async (req, res, next) => {
 // DELETE /videos/:id - delete DDB + S3
 videoRouter.delete('/:id', checkAuth, async (req, res, next) => {
   try {
-    const myId = req.params.id;
 
+    const myId = req.params.id;
     const itemOut = await onHillDdb.send(new GetCommand({
       TableName: myConfig.ddbTable,
       Key: { 'qut-username': myPk(req.userData.email), sortKey: mySk(myId) }
